@@ -118,7 +118,29 @@ ou mis à jour avec retard.
   <button onclick="loadTeamDetails()">
     Afficher la fiche
   </button>
+<div class="card">
+  <h2>Comparaison de deux équipes</h2>
 
+  <input
+    type="text"
+    id="compareTeam1"
+    placeholder="Première équipe (ex : Arsenal)"
+  >
+
+  <input
+    type="text"
+    id="compareTeam2"
+    placeholder="Deuxième équipe (ex : Chelsea)"
+  >
+
+  <button onclick="compareTeams()">
+    Comparer les équipes
+  </button>
+
+  <div id="comparisonResult">
+    Entre les deux noms des équipes pour commencer.
+  </div>
+</div>
   <div id="teamDetails">
     Recherche les statistiques d'une équipe.
   </div>
@@ -540,7 +562,175 @@ async function loadTeamDetails() {
       <p><strong>Total de matchs trouvés dans la saison :</strong>
       ${teamMatches.length}</p>
     `;
+async function compareTeams() {
+  const name1 = document.getElementById("compareTeam1").value.trim();
+  const name2 = document.getElementById("compareTeam2").value.trim();
+  const output = document.getElementById("comparisonResult");
 
+  if (!name1 || !name2) {
+    output.innerHTML = "Entre les noms des deux équipes.";
+    return;
+  }
+
+  if (name1.toLowerCase() === name2.toLowerCase()) {
+    output.innerHTML = "Choisis deux équipes différentes.";
+    return;
+  }
+
+  output.innerHTML = "Comparaison en cours...";
+
+  try {
+    const league = leagueInput.value;
+    const url = `https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${league}.json`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Données indisponibles");
+    }
+
+    const data = await response.json();
+    const matches = data.matches || [];
+
+    function getTeamStats(name) {
+      const played = matches
+        .filter(match =>
+          match.team1?.toLowerCase() === name.toLowerCase() ||
+          match.team2?.toLowerCase() === name.toLowerCase()
+        )
+        .map(match => ({
+          match,
+          score: getScore(match)
+        }))
+        .filter(item =>
+          item.score &&
+          item.score.length >= 2 &&
+          Number.isFinite(Number(item.score[0])) &&
+          Number.isFinite(Number(item.score[1]))
+        )
+        .sort((a, b) =>
+          new Date(b.match.date) - new Date(a.match.date)
+        )
+        .slice(0, 5);
+
+      const stats = {
+        name,
+        played: played.length,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        goalsFor: 0,
+        goalsAgainst: 0
+      };
+
+      played.forEach(({match, score}) => {
+        const isHome = match.team1.toLowerCase() === name.toLowerCase();
+
+        const scored = Number(score[isHome ? 0 : 1]);
+        const conceded = Number(score[isHome ? 1 : 0]);
+
+        stats.goalsFor += scored;
+        stats.goalsAgainst += conceded;
+
+        if (scored > conceded) stats.wins++;
+        else if (scored === conceded) stats.draws++;
+        else stats.losses++;
+      });
+
+      return stats;
+    }
+
+    const team1 = getTeamStats(name1);
+    const team2 = getTeamStats(name2);
+
+    if (team1.played === 0 || team2.played === 0) {
+      output.innerHTML =
+        "Une ou deux équipes n'ont pas de résultats disponibles dans ce championnat.";
+      return;
+    }
+
+    const difference1 = team1.goalsFor - team1.goalsAgainst;
+    const difference2 = team2.goalsFor - team2.goalsAgainst;
+
+    const directMatches = matches.filter(match => {
+      const teamsMatch =
+        (match.team1?.toLowerCase() === name1.toLowerCase() &&
+         match.team2?.toLowerCase() === name2.toLowerCase()) ||
+        (match.team1?.toLowerCase() === name2.toLowerCase() &&
+         match.team2?.toLowerCase() === name1.toLowerCase());
+
+      return teamsMatch && getScore(match);
+    });
+
+    output.innerHTML = `
+      <h3>Comparaison statistique</h3>
+
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr>
+            <th>Statistique</th>
+            <th>${team1.name}</th>
+            <th>${team2.name}</th>
+          </tr>
+          <tr>
+            <td>Matchs joués</td>
+            <td>${team1.played}</td>
+            <td>${team2.played}</td>
+          </tr>
+          <tr>
+            <td>Victoires</td>
+            <td>${team1.wins}</td>
+            <td>${team2.wins}</td>
+          </tr>
+          <tr>
+            <td>Nuls</td>
+            <td>${team1.draws}</td>
+            <td>${team2.draws}</td>
+          </tr>
+          <tr>
+            <td>Défaites</td>
+            <td>${team1.losses}</td>
+            <td>${team2.losses}</td>
+          </tr>
+          <tr>
+            <td>Buts marqués</td>
+            <td>${team1.goalsFor}</td>
+            <td>${team2.goalsFor}</td>
+          </tr>
+          <tr>
+            <td>Buts encaissés</td>
+            <td>${team1.goalsAgainst}</td>
+            <td>${team2.goalsAgainst}</td>
+          </tr>
+          <tr>
+            <td>Différence de buts</td>
+            <td>${difference1}</td>
+            <td>${difference2}</td>
+          </tr>
+        </table>
+      </div>
+
+      <h3>Confrontations directes disponibles</h3>
+      <p>${directMatches.length} confrontation(s) trouvée(s).</p>
+
+      <ul>
+        ${directMatches.map(match => {
+          const score = getScore(match);
+          return `<li>${match.date} : ${match.team1} ${score[0]} - ${score[1]} ${match.team2}</li>`;
+        }).join("")}
+      </ul>
+
+      <p style="font-size:12px;">
+        Comparaison fondée sur les cinq derniers résultats disponibles
+        de chaque équipe dans le championnat sélectionné.
+        Elle ne garantit pas l'issue d'un futur match.
+      </p>
+    `;
+
+  } catch (error) {
+    output.innerHTML = "Erreur de chargement. Réessaie.";
+  }
+}
   } catch (error) {
     output.innerHTML = "Erreur de chargement. Réessaie.";
   }
