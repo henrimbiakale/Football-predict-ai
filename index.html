@@ -5,81 +5,209 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FOOTBALL PREDICT AI</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
-header{background:#121a30;padding:22px 16px;border-bottom:1px solid #26324d}
-header h1{margin:0;color:#42e8a0;font-size:24px}
-header p{color:#aab5cc;margin-bottom:0}
-main{padding:16px;max-width:700px;margin:auto}
-.card{background:#151f36;border:1px solid #293653;border-radius:16px;padding:18px;margin-bottom:16px}
-h2{font-size:19px;margin-top:0}
-label{display:block;margin:12px 0 6px;color:#b9c5dc}
-input,select{width:100%;padding:13px;border-radius:9px;border:1px solid #344361;background:#0d1528;color:white;font-size:16px}
-button{width:100%;padding:14px;border:0;border-radius:10px;background:#42e8a0;color:#07150f;font-size:16px;font-weight:bold;margin-top:14px}
-.result{background:#0d1528;padding:14px;border-radius:10px;margin-top:14px;line-height:1.6}
-.small{color:#aab5cc;font-size:13px;line-height:1.5}
-footer{text-align:center;color:#77839c;padding:20px}
+body{
+ margin:0;background:#0b1020;color:white;
+ font-family:Arial,sans-serif
+}
+header{
+ padding:22px 16px;background:#121a30;
+ border-bottom:1px solid #26324d
+}
+h1{margin:0;color:#42e8a0;font-size:23px}
+header p{color:#aab5cc}
+main{max-width:750px;margin:auto;padding:16px}
+.card{
+ background:#151f36;border:1px solid #293653;
+ border-radius:16px;padding:16px;margin-bottom:16px
+}
+select,input,button{
+ width:100%;padding:13px;border-radius:9px;
+ font-size:16px;margin:7px 0
+}
+select,input{
+ background:#0d1528;color:white;border:1px solid #344361
+}
+button{
+ background:#42e8a0;color:#07150f;
+ border:0;font-weight:bold
+}
+.match{
+ background:#0d1528;border-radius:12px;
+ padding:14px;margin:10px 0;
+ border:1px solid #293653
+}
+.teams{font-weight:bold;line-height:1.7}
+.info{color:#aab5cc;font-size:13px;margin-top:7px}
+.score{color:#42e8a0;font-size:20px;font-weight:bold}
+.status{color:#aab5cc;font-size:13px}
+.small{color:#aab5cc;font-size:12px;line-height:1.5}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>⚽ FOOTBALL PREDICT AI</h1>
-<p>Analyse et statistiques du football</p>
+<p>Tableau de bord football</p>
 </header>
+
 <main>
+
 <div class="card">
-<h2>📊 Analyse d'un match</h2>
-<label>Équipe à domicile</label>
-<input id="home" placeholder="Ex : Arsenal">
-<label>Équipe à l'extérieur</label>
-<input id="away" placeholder="Ex : Chelsea">
-<label>Victoires de l'équipe domicile (5 derniers matchs)</label>
-<input id="hw" type="number" min="0" max="5" value="3">
-<label>Victoires de l'équipe extérieure (5 derniers matchs)</label>
-<input id="aw" type="number" min="0" max="5" value="2">
-<label>Matchs nuls de l'équipe domicile</label>
-<input id="hd" type="number" min="0" max="5" value="1">
-<label>Matchs nuls de l'équipe extérieure</label>
-<input id="ad" type="number" min="0" max="5" value="1">
-<button onclick="analyse()">Analyser le match</button>
-<div class="result" id="result">Entre les statistiques des deux équipes pour commencer.</div>
-<p class="small">Les estimations sont basées uniquement sur les données saisies. Elles ne garantissent pas le résultat réel.</p>
+<h2>📅 Matchs et résultats</h2>
+
+<label for="league">Championnat</label>
+<select id="league">
+<option value="en.1">Angleterre — Premier League</option>
+<option value="es.1">Espagne — La Liga</option>
+<option value="de.1">Allemagne — Bundesliga</option>
+<option value="it.1">Italie — Serie A</option>
+<option value="fr.1">France — Ligue 1</option>
+</select>
+
+<label for="date">Date des matchs</label>
+<input type="date" id="date">
+
+<button onclick="loadMatches()">Afficher les matchs</button>
+
+<div id="message" class="info">
+Chargement des données...
+</div>
+
+<div id="matches"></div>
+
+<p class="small">
+Source des données : OpenFootball.
+Les calendriers et résultats peuvent être incomplets
+ou mis à jour avec retard.
+</p>
 </div>
 
 <div class="card">
-<h2>🎲 Jeux de hasard</h2>
-<p>Les résultats d'Aviator et d'Apple of Fortuna sont aléatoires. Aucun calcul basé sur les résultats passés ne permet de connaître avec certitude le prochain résultat.</p>
-<p class="small">Ce module pourra servir à comprendre les probabilités et à réaliser des simulations éducatives, sans prédiction garantie.</p>
+<h2>ℹ️ À propos</h2>
+<p>
+Cette application affiche les calendriers et les résultats
+des championnats sélectionnés.
+</p>
+<p class="small">
+Les données sont fournies à titre informatif.
+</p>
 </div>
+
 </main>
-<footer>FOOTBALL PREDICT AI • Version 1.0</footer>
+
 <script>
-function analyse(){
-const h=document.getElementById('home').value||'Équipe domicile';
-const a=document.getElementById('away').value||'Équipe extérieure';
-const hw=Number(document.getElementById('hw').value);
-const aw=Number(document.getElementById('aw').value);
-const hd=Number(document.getElementById('hd').value);
-const ad=Number(document.getElementById('ad').value);
-if([hw,aw,hd,ad].some(x=>x<0||x>5)){
-document.getElementById('result').innerHTML='Les statistiques doivent être comprises entre 0 et 5.';
-return;
+const season = "2026-27";
+
+const dateInput = document.getElementById("date");
+const leagueInput = document.getElementById("league");
+const matchesDiv = document.getElementById("matches");
+const message = document.getElementById("message");
+
+const today = new Date();
+dateInput.value =
+today.getFullYear() + "-" +
+String(today.getMonth()+1).padStart(2,"0") + "-" +
+String(today.getDate()).padStart(2,"0");
+
+function getScore(match){
+ let score = match.score;
+
+ if(!score) return null;
+
+ if(Array.isArray(score)){
+  return score;
+ }
+
+ if(score.ft && Array.isArray(score.ft)){
+  return score.ft;
+ }
+
+ return null;
 }
-let homeScore=hw+1;
-let awayScore=aw+0.5;
-homeScore+=hd*0.25;
-awayScore+=ad*0.25;
-const total=homeScore+awayScore;
-const ph=Math.round(homeScore/total*100);
-const pa=Math.round(awayScore/total*100);
-const pd=100-Math.round((hw+aw+1)/(10)*100);
-document.getElementById('result').innerHTML=
-'<b>Analyse indicative</b><br>'+h+' : '+ph+'%<br>'+
-a+' : '+pa+'%<br>'+
-'Match nul : estimation '+Math.max(5,Math.min(35,pd))+'%<br>'+
-'<hr>Ces chiffres sont une démonstration simple, pas une prédiction fiable.';
+
+async function loadMatches(){
+ matchesDiv.innerHTML = "";
+ message.textContent = "Chargement des matchs...";
+
+ const league = leagueInput.value;
+
+ const url =
+ "https://raw.githubusercontent.com/openfootball/football.json/master/"
+ + season + "/" + league + ".json";
+
+ try{
+  const response = await fetch(url);
+
+  if(!response.ok){
+   throw new Error("Données indisponibles");
+  }
+
+  const data = await response.json();
+
+  const selectedDate = dateInput.value;
+
+  const matches = data.matches.filter(match =>
+   match.date === selectedDate
+  );
+
+  if(matches.length === 0){
+   message.textContent =
+   "Aucun match trouvé pour cette date dans ce championnat.";
+
+   return;
+  }
+
+  message.textContent =
+  matches.length + " match(s) trouvé(s)";
+
+  matches.forEach(match => {
+   const score = getScore(match);
+
+   const scoreText = score
+    ? score[0] + " - " + score[1]
+    : "À venir";
+
+   const card = document.createElement("div");
+   card.className = "match";
+
+   const teams = document.createElement("div");
+   teams.className = "teams";
+   teams.textContent =
+   match.team1 + "  ⚽  " + match.team2;
+
+   const result = document.createElement("div");
+   result.className = score
+    ? "score"
+    : "status";
+
+   result.textContent = scoreText;
+
+   const info = document.createElement("div");
+   info.className = "info";
+
+   info.textContent =
+   (match.time ? "Heure : " + match.time : "") +
+   (match.round ? " | " + match.round : "");
+
+   card.appendChild(teams);
+   card.appendChild(result);
+   card.appendChild(info);
+
+   matchesDiv.appendChild(card);
+  });
+
+ }catch(error){
+  message.textContent =
+  "Impossible de charger les données. Vérifie ta connexion et réessaie.";
+ }
 }
+
+loadMatches();
 </script>
+
 </body>
 </html>
