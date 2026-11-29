@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOOTBALL PREDICT AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
+header{background:#121a30;padding:22px 16px;border-bottom:1px solid #26324d}
+header h1{margin:0;color:#42e8a0;font-size:24px}
+header p{color:#aab5cc;margin-bottom:0}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:#151f36;border:1px solid #293653;border-radius:16px;padding:18px;margin-bottom:16px}
+h2{font-size:19px;margin-top:0}
+label{display:block;margin:12px 0 6px;color:#b9c5dc}
+input,select{width:100%;padding:13px;border-radius:9px;border:1px solid #344361;background:#0d1528;color:white;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#42e8a0;color:#07150f;font-size:16px;font-weight:bold;margin-top:14px}
+.result{background:#0d1528;padding:14px;border-radius:10px;margin-top:14px;line-height:1.6}
+.small{color:#aab5cc;font-size:13px;line-height:1.5}
+footer{text-align:center;color:#77839c;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>⚽ FOOTBALL PREDICT AI</h1>
+<p>Analyse et statistiques du football</p>
+</header>
+<main>
+<div class="card">
+<h2>📊 Analyse d'un match</h2>
+<label>Équipe à domicile</label>
+<input id="home" placeholder="Ex : Arsenal">
+<label>Équipe à l'extérieur</label>
+<input id="away" placeholder="Ex : Chelsea">
+<label>Victoires de l'équipe domicile (5 derniers matchs)</label>
+<input id="hw" type="number" min="0" max="5" value="3">
+<label>Victoires de l'équipe extérieure (5 derniers matchs)</label>
+<input id="aw" type="number" min="0" max="5" value="2">
+<label>Matchs nuls de l'équipe domicile</label>
+<input id="hd" type="number" min="0" max="5" value="1">
+<label>Matchs nuls de l'équipe extérieure</label>
+<input id="ad" type="number" min="0" max="5" value="1">
+<button onclick="analyse()">Analyser le match</button>
+<div class="result" id="result">Entre les statistiques des deux équipes pour commencer.</div>
+<p class="small">Les estimations sont basées uniquement sur les données saisies. Elles ne garantissent pas le résultat réel.</p>
+</div>
+
+<div class="card">
+<h2>🎲 Jeux de hasard</h2>
+<p>Les résultats d'Aviator et d'Apple of Fortuna sont aléatoires. Aucun calcul basé sur les résultats passés ne permet de connaître avec certitude le prochain résultat.</p>
+<p class="small">Ce module pourra servir à comprendre les probabilités et à réaliser des simulations éducatives, sans prédiction garantie.</p>
+</div>
+</main>
+<footer>FOOTBALL PREDICT AI • Version 1.0</footer>
+<script>
+function analyse(){
+const h=document.getElementById('home').value||'Équipe domicile';
+const a=document.getElementById('away').value||'Équipe extérieure';
+const hw=Number(document.getElementById('hw').value);
+const aw=Number(document.getElementById('aw').value);
+const hd=Number(document.getElementById('hd').value);
+const ad=Number(document.getElementById('ad').value);
+if([hw,aw,hd,ad].some(x=>x<0||x>5)){
+document.getElementById('result').innerHTML='Les statistiques doivent être comprises entre 0 et 5.';
+return;
+}
+let homeScore=hw+1;
+let awayScore=aw+0.5;
+homeScore+=hd*0.25;
+awayScore+=ad*0.25;
+const total=homeScore+awayScore;
+const ph=Math.round(homeScore/total*100);
+const pa=Math.round(awayScore/total*100);
+const pd=100-Math.round((hw+aw+1)/(10)*100);
+document.getElementById('result').innerHTML=
+'<b>Analyse indicative</b><br>'+h+' : '+ph+'%<br>'+
+a+' : '+pa+'%<br>'+
+'Match nul : estimation '+Math.max(5,Math.min(35,pd))+'%<br>'+
+'<hr>Ces chiffres sont une démonstration simple, pas une prédiction fiable.';
+}
+</script>
+</body>
+</html>
