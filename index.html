@@ -100,7 +100,17 @@ Les calendriers et résultats peuvent être incomplets
 ou mis à jour avec retard.
 </p>
 </div>
+<div class="card">
+  <h2>Classement du championnat</h2>
 
+  <button onclick="loadStandings()">
+    Afficher le classement
+  </button>
+
+  <div id="standings">
+    Sélectionne un championnat puis affiche le classement.
+  </div>
+</div>
 <div class="card">
 <h2>ℹ️ À propos</h2>
 <p>
@@ -143,7 +153,152 @@ function getScore(match){
 
  return null;
 }
+async function loadStandings() {
+  const standingsDiv = document.getElementById("standings");
+  const league = leagueInput.value;
 
+  standingsDiv.innerHTML = "Calcul du classement...";
+
+  const url = `https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${league}.json`;
+
+  try {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Impossible de charger les résultats.");
+    }
+
+    const data = await response.json();
+    const matches = data.matches || [];
+
+    const teams = {};
+
+    function addTeam(name) {
+      if (!teams[name]) {
+        teams[name] = {
+          name: name,
+          played: 0,
+          wins: 0,
+          draws: 0,
+          losses: 0,
+          goalsFor: 0,
+          goalsAgainst: 0,
+          points: 0
+        };
+      }
+    }
+
+    matches.forEach(match => {
+      const score = getScore(match);
+
+      if (!score || score.length < 2) return;
+
+      const home = match.team1;
+      const away = match.team2;
+
+      const homeGoals = Number(score[0]);
+      const awayGoals = Number(score[1]);
+
+      if (!home || !away ||
+          !Number.isFinite(homeGoals) ||
+          !Number.isFinite(awayGoals)) {
+        return;
+      }
+
+      addTeam(home);
+      addTeam(away);
+
+      teams[home].played++;
+      teams[away].played++;
+
+      teams[home].goalsFor += homeGoals;
+      teams[home].goalsAgainst += awayGoals;
+
+      teams[away].goalsFor += awayGoals;
+      teams[away].goalsAgainst += homeGoals;
+
+      if (homeGoals > awayGoals) {
+        teams[home].wins++;
+        teams[home].points += 3;
+        teams[away].losses++;
+      } else if (homeGoals < awayGoals) {
+        teams[away].wins++;
+        teams[away].points += 3;
+        teams[home].losses++;
+      } else {
+        teams[home].draws++;
+        teams[away].draws++;
+        teams[home].points++;
+        teams[away].points++;
+      }
+    });
+
+    const table = Object.values(teams);
+
+    table.sort((a, b) =>
+      b.points - a.points ||
+      (b.goalsFor - b.goalsAgainst) -
+      (a.goalsFor - a.goalsAgainst) ||
+      b.goalsFor - a.goalsFor
+    );
+
+    if (table.length === 0) {
+      standingsDiv.innerHTML =
+        "Aucun résultat terminé disponible pour ce championnat.";
+      return;
+    }
+
+    let html = `
+      <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th>Pos.</th>
+            <th>Équipe</th>
+            <th>Pts</th>
+            <th>MJ</th>
+            <th>V</th>
+            <th>N</th>
+            <th>D</th>
+            <th>Diff.</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    table.forEach((team, index) => {
+      const difference = team.goalsFor - team.goalsAgainst;
+
+      html += `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${team.name}</td>
+          <td><strong>${team.points}</strong></td>
+          <td>${team.played}</td>
+          <td>${team.wins}</td>
+          <td>${team.draws}</td>
+          <td>${team.losses}</td>
+          <td>${difference}</td>
+        </tr>
+      `;
+    });
+
+    html += `
+        </tbody>
+      </table>
+      </div>
+      <p style="font-size:12px;">
+        Classement calculé à partir des matchs avec résultats disponibles.
+      </p>
+    `;
+
+    standingsDiv.innerHTML = html;
+
+  } catch (error) {
+    standingsDiv.innerHTML =
+      "Erreur de chargement. Vérifie ta connexion et réessaie.";
+  }
+}
 async function loadTeamForm(){
  const teamName = document.getElementById("teamName").value.trim();
  const league = leagueInput.value;
