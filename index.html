@@ -106,7 +106,23 @@ ou mis à jour avec retard.
   <button onclick="loadStandings()">
     Afficher le classement
   </button>
+<div class="card">
+  <h2>Fiche détaillée d'une équipe</h2>
 
+  <input
+    type="text"
+    id="teamName"
+    placeholder="Nom exact de l'équipe"
+  >
+
+  <button onclick="loadTeamDetails()">
+    Afficher la fiche
+  </button>
+
+  <div id="teamDetails">
+    Recherche les statistiques d'une équipe.
+  </div>
+</div>
   <div id="standings">
     Sélectionne un championnat puis affiche le classement.
   </div>
@@ -421,7 +437,114 @@ async function loadTeamForm(){
   "Impossible de charger les statistiques.";
  }
 }
+async function loadTeamDetails() {
+  const name = document.getElementById("teamName").value.trim();
+  const output = document.getElementById("teamDetails");
 
+  if (!name) {
+    output.innerHTML = "Entre le nom d'une équipe.";
+    return;
+  }
+
+  output.innerHTML = "Chargement des statistiques...";
+
+  try {
+    const league = leagueInput.value;
+    const url = `https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${league}.json`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Données indisponibles");
+    }
+
+    const data = await response.json();
+    const matches = data.matches || [];
+
+    const teamMatches = matches
+      .filter(match =>
+        match.team1?.toLowerCase() === name.toLowerCase() ||
+        match.team2?.toLowerCase() === name.toLowerCase()
+      )
+      .map(match => ({
+        match,
+        score: getScore(match)
+      }))
+      .filter(item =>
+        item.score &&
+        item.score.length >= 2 &&
+        Number.isFinite(Number(item.score[0])) &&
+        Number.isFinite(Number(item.score[1]))
+      )
+      .sort((a, b) =>
+        new Date(b.match.date) - new Date(a.match.date)
+      );
+
+    if (teamMatches.length === 0) {
+      output.innerHTML = "Aucun résultat trouvé pour cette équipe dans ce championnat.";
+      return;
+    }
+
+    const recent = teamMatches.slice(0, 5);
+
+    let wins = 0;
+    let draws = 0;
+    let losses = 0;
+    let goalsFor = 0;
+    let goalsAgainst = 0;
+
+    recent.forEach(({match, score}) => {
+      const isHome = match.team1.toLowerCase() === name.toLowerCase();
+
+      const scored = Number(score[isHome ? 0 : 1]);
+      const conceded = Number(score[isHome ? 1 : 0]);
+
+      goalsFor += scored;
+      goalsAgainst += conceded;
+
+      if (scored > conceded) wins++;
+      else if (scored === conceded) draws++;
+      else losses++;
+    });
+
+    const form = recent.map(({match, score}) => {
+      const isHome = match.team1.toLowerCase() === name.toLowerCase();
+      const scored = Number(score[isHome ? 0 : 1]);
+      const conceded = Number(score[isHome ? 1 : 0]);
+
+      const result = scored > conceded ? "Victoire" :
+        scored === conceded ? "Nul" : "Défaite";
+
+      return `
+        <li>
+          ${match.date} : ${match.team1} ${score[0]} - ${score[1]} ${match.team2}
+          — ${result}
+        </li>
+      `;
+    }).join("");
+
+    output.innerHTML = `
+      <h3>${name}</h3>
+
+      <p><strong>5 derniers matchs disponibles</strong></p>
+      <p>Victoires : ${wins}</p>
+      <p>Nuls : ${draws}</p>
+      <p>Défaites : ${losses}</p>
+      <p>Buts marqués : ${goalsFor}</p>
+      <p>Buts encaissés : ${goalsAgainst}</p>
+      <p>Différence de buts : ${goalsFor - goalsAgainst}</p>
+
+      <h3>Historique récent</h3>
+      <ul>${form}</ul>
+
+      <p><strong>Total de matchs trouvés dans la saison :</strong>
+      ${teamMatches.length}</p>
+    `;
+
+  } catch (error) {
+    output.innerHTML = "Erreur de chargement. Réessaie.";
+  }
+}
 async function loadMatches(){
  matchesDiv.innerHTML = "";
  message.textContent = "Chargement des matchs...";
