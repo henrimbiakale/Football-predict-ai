@@ -57,6 +57,21 @@ button{
 <main>
 
 <div class="card">
+<h2>📈 Forme récente d'une équipe</h2>
+
+<label for="teamName">Nom de l'équipe</label>
+<input id="teamName" placeholder="Ex : Arsenal">
+
+<button onclick="loadTeamForm()">Voir les 5 derniers matchs</button>
+
+<div id="teamFormMessage" class="info">
+Saisis le nom d'une équipe.
+</div>
+
+<div id="teamFormResults"></div>
+</div>
+
+<div class="card">
 <h2>📅 Matchs et résultats</h2>
 
 <label for="league">Championnat</label>
@@ -127,6 +142,129 @@ function getScore(match){
  }
 
  return null;
+}
+
+async function loadTeamForm(){
+ const teamName = document.getElementById("teamName").value.trim();
+ const league = leagueInput.value;
+ const selectedDate = dateInput.value;
+
+ const output = document.getElementById("teamFormResults");
+ const message = document.getElementById("teamFormMessage");
+
+ output.innerHTML = "";
+
+ if(!teamName){
+  message.textContent = "Entre le nom d'une équipe.";
+  return;
+ }
+
+ message.textContent = "Recherche des derniers matchs...";
+
+ const url =
+ "https://raw.githubusercontent.com/openfootball/football.json/master/"
+ + season + "/" + league + ".json";
+
+ try{
+  const response = await fetch(url);
+
+  if(!response.ok){
+   throw new Error("Données indisponibles");
+  }
+
+  const data = await response.json();
+
+  const teamMatches = data.matches
+   .filter(match => {
+    const team1 = (match.team1 || "").toLowerCase();
+    const team2 = (match.team2 || "").toLowerCase();
+    const searched = teamName.toLowerCase();
+
+    const score = getScore(match);
+
+    return (
+     (team1.includes(searched) || team2.includes(searched))
+     && match.date <= selectedDate
+     && score
+     && score.length >= 2
+     && Number.isFinite(Number(score[0]))
+     && Number.isFinite(Number(score[1]))
+    );
+   })
+   .sort((a,b) => b.date.localeCompare(a.date))
+   .slice(0,5);
+
+  if(teamMatches.length === 0){
+   message.textContent =
+   "Aucun match terminé trouvé pour cette équipe.";
+   return;
+  }
+
+  let wins = 0;
+  let draws = 0;
+  let losses = 0;
+  let goalsFor = 0;
+  let goalsAgainst = 0;
+
+  teamMatches.forEach(match => {
+   const score = getScore(match);
+   const team1 = match.team1.toLowerCase();
+   const searched = teamName.toLowerCase();
+
+   const isHome = team1.includes(searched);
+
+   const scored = Number(score[isHome ? 0 : 1]);
+   const conceded = Number(score[isHome ? 1 : 0]);
+
+   goalsFor += scored;
+   goalsAgainst += conceded;
+
+   if(scored > conceded){
+    wins++;
+   }else if(scored === conceded){
+    draws++;
+   }else{
+    losses++;
+   }
+
+   const card = document.createElement("div");
+   card.className = "match";
+
+   const teams = document.createElement("div");
+   teams.className = "teams";
+   teams.textContent =
+   match.team1 + " " + score[0] + " - "
+   + score[1] + " " + match.team2;
+
+   const info = document.createElement("div");
+   info.className = "info";
+   info.textContent = match.date;
+
+   card.appendChild(teams);
+   card.appendChild(info);
+
+   output.appendChild(card);
+  });
+
+  message.textContent =
+  "Bilan des " + teamMatches.length + " derniers matchs";
+
+  const stats = document.createElement("div");
+  stats.className = "result";
+
+  stats.innerHTML =
+   "<b>Victoires :</b> " + wins + "<br>" +
+   "<b>Nuls :</b> " + draws + "<br>" +
+   "<b>Défaites :</b> " + losses + "<br>" +
+   "<b>Buts marqués :</b> " + goalsFor + "<br>" +
+   "<b>Buts encaissés :</b> " + goalsAgainst;
+
+  output.prepend(stats);
+
+ }catch(error){
+  message.textContent =
+  "Impossible de charger les statistiques.";
+ }
 }
 
 async function loadMatches(){
